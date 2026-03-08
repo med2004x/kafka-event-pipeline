@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+from time import perf_counter
 from typing import Awaitable, Callable
+from uuid import uuid4
 
 from confluent_kafka import Consumer, Producer
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 import structlog
 
 from event_pipeline.api import router
@@ -101,6 +103,41 @@ async def lifespan(application: FastAPI):
 
 def build_application() -> FastAPI:
     application = FastAPI(title="Kafka Event Pipeline", lifespan=lifespan)
+
+    @application.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        request_id = request.headers.get("x-request-id", str(uuid4()))
+        started_at = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = round((perf_counter() - started_at) * 1000, 2)
+            logger = getattr(request.app.state, "logger", None)
+            if logger is not None:
+                logger.exception(
+                    "request_failed",
+                    request_id=request_id,
+                    method=request.method,
+                    path=request.url.path,
+                    duration_ms=duration_ms,
+                )
+            raise
+
+        duration_ms = round((perf_counter() - started_at) * 1000, 2)
+        logger = getattr(request.app.state, "logger", None)
+        if logger is not None:
+            logger.info(
+                "request_completed",
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status_code=response.status_code,
+                duration_ms=duration_ms,
+            )
+        response.headers["x-request-id"] = request_id
+        response.headers["x-response-time-ms"] = f"{duration_ms:.2f}"
+        return response
+
     application.include_router(router)
     return application
 

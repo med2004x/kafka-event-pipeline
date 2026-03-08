@@ -18,6 +18,8 @@ def test_healthz_reports_ready_broker_in_embedded_mode() -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["broker_ready"] is True
+    assert response.headers["x-request-id"]
+    assert float(response.headers["x-response-time-ms"]) >= 0.0
 
 
 def test_publish_event_flows_to_processed_history() -> None:
