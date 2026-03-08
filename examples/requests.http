@@ -1,0 +1,27 @@
+### Health
+GET http://localhost:8081/healthz
+
+### Publish retryable event
+POST http://localhost:8081/events
+Content-Type: application/json
+
+{
+  "event_type": "lead.enriched",
+  "tenant_id": "tenant-acme",
+  "payload": {
+    "lead_id": "lead-42",
+    "fail_until_attempt": 1,
+    "metadata": {
+      "source": "crm-sync"
+    }
+  }
+}
+
+### Processed history
+GET http://localhost:8081/events/processed
+
+### Dead-letter history
+GET http://localhost:8081/events/dead
+
+### Pipeline snapshot
+GET http://localhost:8081/events/stats

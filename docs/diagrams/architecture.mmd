@@ -1,0 +1,13 @@
+graph TD
+    Client --> FastAPI
+    FastAPI --> TransportSelector
+    TransportSelector --> EmbeddedTopics
+    TransportSelector --> KafkaBroker
+    EmbeddedTopics --> RawConsumer
+    EmbeddedTopics --> RetryConsumer
+    KafkaBroker --> RawConsumer
+    KafkaBroker --> RetryConsumer
+    RawConsumer --> EventProcessor
+    RetryConsumer --> EventProcessor
+    EventProcessor --> ProcessedTopic
+    EventProcessor --> DeadLetterTopic

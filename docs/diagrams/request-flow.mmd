@@ -1,0 +1,9 @@
+sequenceDiagram
+    Client->>FastAPI: POST /events
+    FastAPI->>Transport: Publish to events.raw
+    Transport-->>RawConsumer: Deliver event
+    RawConsumer->>EventProcessor: Attempt processing
+    EventProcessor->>Transport: Publish retry or processed event
+    Transport-->>RetryConsumer: Deliver retry event when due
+    RetryConsumer->>EventProcessor: Re-attempt processing
+    EventProcessor->>Transport: Publish processed or dead event
